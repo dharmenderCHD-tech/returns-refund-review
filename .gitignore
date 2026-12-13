@@ -10,3 +10,4 @@ instance/
 *.sqlite
 *.sqlite3
 .DS_Store
+docs/technical-guide.md

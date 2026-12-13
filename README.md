@@ -2,8 +2,6 @@
 
 A small Flask application for support representatives to test scenario comparisons against imported Olist orders, review synthetic demo orders, apply deterministic eligibility rules, and record a human review decision.
 
-For an interview-ready architecture walkthrough, request lifecycle, and design discussion, see the [Technical Guide](docs/technical-guide.md).
-
 ## Architecture
 
 ```text
