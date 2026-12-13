@@ -1,0 +1,22 @@
+[
+  {
+    "order_id": "DEMO-1001",
+    "evaluated_on": "2026-12-03",
+    "expected": "APPROVE"
+  },
+  {
+    "order_id": "DEMO-1002",
+    "evaluated_on": "2026-12-03",
+    "expected": "REQUEST_EVIDENCE"
+  },
+  {
+    "order_id": "DEMO-1003",
+    "evaluated_on": "2026-12-03",
+    "expected": "REJECT"
+  },
+  {
+    "order_id": "DEMO-1004",
+    "evaluated_on": "2026-12-03",
+    "expected": "MANUAL_REVIEW"
+  }
+]

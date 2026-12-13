@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Returnwise · Scenario comparison{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div>
+    <h1>Same message. Different facts.</h1>
+    <p>Compare the rules behind different outcomes, without changing source orders or live policy records.</p>
+  </div>
+  <div class="heading-actions">
+    <button id="reset-comparison" class="button button-secondary" type="button">Reset</button>
+    <button id="run-comparison" class="button button-primary" type="button">Run comparison</button>
+  </div>
+</header>
+
+<section class="panel-card comparison-controls">
+  <div class="comparison-control-grid">
+    <div>
+      <label class="field-label" for="comparison-scenario">Scenario</label>
+      <select id="comparison-scenario" class="text-control">
+        {% for key, label in scenarios.items() %}
+          <option value="{{ key }}"{{ ' selected' if key == scenario_id else '' }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="field-label" for="comparison-customer">Olist customer</label>
+      <select id="comparison-customer" class="text-control">
+        <option value="">All available customers</option>
+      </select>
+    </div>
+  </div>
+  <label class="field-label" for="comparison-message">Shared customer message</label>
+  <textarea id="comparison-message" class="text-control" rows="2" maxlength="2000">{{ default_customer_message }}</textarea>
+  <p id="comparison-state" class="field-hint" role="status" aria-live="polite">Scenario results use actual Olist order facts and the explicitly fictional SIM-30D policy.</p>
+</section>
+
+<section id="comparison-results" class="d-none">
+  <section class="panel-card shared-message-card">
+    <div><strong>Customer message</strong><span class="status-pill status-neutral">Shared across scenarios</span></div>
+    <blockquote id="shared-message-preview"></blockquote>
+    <p id="comparison-provenance" class="muted-copy"></p>
+  </section>
+  <div id="comparison-cases" class="comparison-grid"></div>
+  <section class="panel-card changed-inputs-card">
+    <div class="panel-heading"><div><h2>What changed the outcome?</h2><p>Differences shown are computed from the selected Olist records.</p></div><span id="changed-count" class="status-pill status-neutral"></span></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Input</th><th>Scenario A</th><th>Scenario B</th><th>Impact</th></tr></thead>
+        <tbody id="changed-inputs"></tbody>
+      </table>
+    </div>
+    <p class="table-footnote">Rule-based result · The final decision remains with the reviewer. Olist source orders are read-only.</p>
+  </section>
+  <section id="individual-cases" class="panel-card">
+    <div class="panel-heading"><div><h2>Available scenario cases</h2><p>Open any case in Review Request to record a human decision.</p></div></div>
+    <div id="scenario-options" class="scenario-option-list"></div>
+  </section>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/scenario_comparison.js') }}" defer></script>
+{% endblock %}

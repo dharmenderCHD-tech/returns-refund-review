@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Returnwise · Review request{% endblock %}
+{% block content %}
+<header class="page-heading compact-heading">
+  <div>
+    <h1>Review request</h1>
+    <p>Clear rules. Explainable outcomes. Your final decision.</p>
+  </div>
+  <div class="heading-actions"><span class="status-pill status-draft">Draft review</span><a class="button button-secondary" href="{{ url_for('main.audit_history_page') }}">View audit trail ↗</a></div>
+</header>
+
+<div class="workflow-steps" aria-label="Review steps">
+  <span class="current"><b>01</b> Request details</span><i aria-hidden="true">→</i>
+  <span><b>02</b> Policy evaluation</span><i aria-hidden="true">→</i>
+  <span><b>03</b> Reviewer decision</span>
+</div>
+
+<form id="review-form" data-order-id="{{ order_id }}" data-scenario-id="{{ scenario_id }}" data-scenario-case-id="{{ scenario_case_id }}" data-customer-unique-id="{{ customer_unique_id }}" data-request-id="{{ request_id }}" novalidate>
+  <div class="review-layout">
+    <section class="review-column">
+      <article class="panel-card form-card">
+        <div class="panel-heading">
+          <div><h2>Request details</h2><p>Choose an order and enter the customer's message.</p></div>
+          <span id="case-reference" class="muted-copy"></span>
+        </div>
+        <label class="field-label" for="order-id">Order ID</label>
+        <div class="order-search">
+          <span class="search-symbol" aria-hidden="true">⌕</span>
+          <input id="order-id" class="text-control" type="search" maxlength="40" value="{{ order_id }}" placeholder="Search order or customer" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="order-suggestions" required>
+          <button id="find-order" class="button button-primary" type="submit"><span class="button-label">Find order</span><span class="spinner d-none" aria-hidden="true"></span></button>
+          <div id="order-suggestions" class="suggestion-list" role="listbox" hidden></div>
+        </div>
+        <div id="order-search-status" class="field-hint" role="status" aria-live="polite">Search by order ID, customer, product, or category. Demo and Olist orders are supported.</div>
+        <label class="field-label" for="customer-message">Customer message</label>
+        <textarea id="customer-message" class="text-control message-field" maxlength="2000" rows="4" required>{{ default_customer_message }}</textarea>
+        <div class="field-meta"><span>Only order and policy facts are used.</span><span id="message-count">0 / 2,000</span></div>
+        <div id="request-state" class="inline-alert d-none" role="status" aria-live="polite"></div>
+      </article>
+
+      <article class="panel-card" id="order-facts-panel">
+        <div class="panel-heading"><div><h2>Order facts</h2><p>Source records are read-only.</p></div><span class="status-pill status-verified">Verified data</span></div>
+        <div id="order-card" class="fact-grid"><p class="empty-note">Find an order to inspect its recorded facts.</p></div>
+      </article>
+
+      <article class="panel-card">
+        <div class="panel-heading"><div><h2>Applicable policy</h2><p>Policy selection follows order facts and effective dates.</p></div><span id="policy-version-badge" class="status-pill status-neutral">—</span></div>
+        <div id="policy-summary" class="policy-summary"><span class="empty-note">The applicable policy will appear after evaluation.</span></div>
+        <div id="policy-effective" class="muted-copy"></div>
+        <div id="evidence-list" class="clause-list"></div>
+        <details id="evidence-details" class="more-details">
+          <summary>Supporting source clauses <span id="evidence-count"></span></summary>
+          <div id="evidence-extra" class="clause-list"></div>
+        </details>
+      </article>
+    </section>
+
+    <section class="review-column">
+      <article class="panel-card engine-card">
+        <div class="panel-heading"><div><h2>Policy engine result</h2><p>Eligibility is deterministic; AI does not choose the outcome.</p></div><span class="status-pill status-neutral">Deterministic</span></div>
+        <div id="decision-result" class="decision-result empty-result">
+          <strong id="decision-badge">Awaiting evaluation</strong>
+          <span id="decision-summary">The rule result will be shown after the order is reviewed.</span>
+        </div>
+        <ul id="decision-reasons" class="reason-list"></ul>
+        <div class="rule-note">Eligibility is computed by policy rules, not AI.<br>AI may summarize evidence and draft the response.</div>
+      </article>
+
+      <article class="panel-card response-card">
+        <div class="panel-heading"><div><h2>Customer reply</h2><p>Review and edit the draft before saving.</p></div><span id="response-source" class="status-pill status-neutral">Not drafted</span></div>
+        <div id="review-simulation-notice" class="simulation-note d-none" role="status"></div>
+        <div id="draft-notice" class="draft-note d-none"></div>
+        <div id="draft-consistency" class="draft-assessment muted d-none" role="status" aria-live="polite"></div>
+        <label class="field-label" for="final-response">Editable response</label>
+        <textarea id="final-response" class="text-control response-field" maxlength="2500" rows="7" disabled></textarea>
+        <div class="field-meta"><span>Nothing is sent to the customer.</span><span id="response-count">0 / 2,500</span></div>
+        <div id="save-state" class="inline-alert d-none" role="status" aria-live="polite"></div>
+      </article>
+
+      <article class="panel-card reviewer-card">
+        <div class="panel-heading"><div><h2>Reviewer decision</h2><p>Record the recommendation or document an override.</p></div></div>
+        <div class="reviewer-fields">
+          <div><label class="field-label" for="reviewer-name">Reviewer name</label><input id="reviewer-name" class="text-control" maxlength="120" placeholder="Your name" required></div>
+          <div><label class="field-label" for="review-outcome">Final decision</label><select id="review-outcome" class="text-control" disabled></select></div>
+          <div class="full-field"><label class="field-label" for="override-reason">Override reason <span id="reason-required" class="required-flag d-none">Required when overriding</span></label><textarea id="override-reason" class="text-control" rows="2" maxlength="1000" placeholder="Explain why the recommendation is being changed" disabled></textarea></div>
+        </div>
+        <div class="review-actions">
+          <button id="save-recommendation" class="button button-primary" type="button" disabled>Record recommendation</button>
+          <button id="save-outcome" class="button button-secondary" type="button" disabled>Save selected outcome</button>
+        </div>
+        <p class="field-hint">Saving records the review and audit trail. No customer message is sent.</p>
+      </article>
+
+      <article class="panel-card">
+        <div class="panel-heading"><div><h2>Audit history</h2><p>Saved decisions for this order.</p></div><a href="{{ url_for('main.audit_history_page') }}">View all ↗</a></div>
+        <div id="audit-history" class="audit-list"><p class="empty-note">No reviews have been recorded for this order.</p></div>
+      </article>
+    </section>
+  </div>
+  <input id="review-request-id" type="hidden" value="{{ request_id }}">
+</form>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+{% endblock %}

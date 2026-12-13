@@ -1,0 +1,83 @@
+[
+  {
+    "customer_unique_id": "fe81bb32c243a86b2f86fbf053fe6140",
+    "scenario_id": "delivery-date",
+    "order_id": "556b30ae47829a82927b5dff9ca2ba65",
+    "evaluated_on": "2018-07-03",
+    "expected_outcome": "REJECT",
+    "expected_policy_version": "SIM-30D",
+    "expected_base_policy_version": "2025.1",
+    "expected_draft_consistent": true
+  },
+  {
+    "customer_unique_id": "fe81bb32c243a86b2f86fbf053fe6140",
+    "scenario_id": "delivery-date",
+    "order_id": "882af1e2ad3e4b132d4b23c429843dc8",
+    "evaluated_on": "2018-07-03",
+    "expected_outcome": "APPROVE",
+    "expected_policy_version": "SIM-30D",
+    "expected_base_policy_version": "2025.1",
+    "expected_draft_consistent": true
+  },
+  {
+    "customer_unique_id": "fe81bb32c243a86b2f86fbf053fe6140",
+    "scenario_id": "category",
+    "order_id": "882af1e2ad3e4b132d4b23c429843dc8",
+    "evaluated_on": "2018-07-10",
+    "expected_outcome": "REJECT",
+    "expected_policy_version": "SIM-30D",
+    "expected_base_policy_version": "2025.1",
+    "expected_draft_consistent": true
+  },
+  {
+    "customer_unique_id": "fe81bb32c243a86b2f86fbf053fe6140",
+    "scenario_id": "category",
+    "order_id": "6baca7e224a54a0323eb003e011c9b8a",
+    "evaluated_on": "2018-07-10",
+    "expected_outcome": "APPROVE",
+    "expected_policy_version": "SIM-30D",
+    "expected_base_policy_version": "2025.1",
+    "expected_draft_consistent": true
+  },
+  {
+    "customer_unique_id": "fe81bb32c243a86b2f86fbf053fe6140",
+    "scenario_id": "boundary",
+    "order_id": "f3e4f61152aed686fbbb83e794cc246d",
+    "evaluated_on": "2017-11-23",
+    "expected_outcome": "APPROVE",
+    "expected_policy_version": "SIM-30D",
+    "expected_base_policy_version": "2025.1",
+    "expected_draft_consistent": true
+  },
+  {
+    "customer_unique_id": "fe81bb32c243a86b2f86fbf053fe6140",
+    "scenario_id": "boundary",
+    "order_id": "f3e4f61152aed686fbbb83e794cc246d",
+    "evaluated_on": "2017-11-24",
+    "expected_outcome": "REJECT",
+    "expected_policy_version": "SIM-30D",
+    "expected_base_policy_version": "2025.1",
+    "expected_draft_consistent": true
+  },
+  {
+    "customer_unique_id": "ebf7e0d43a78c81991a4c59c145c75db",
+    "scenario_id": "boundary",
+    "order_id": "0d3268bad9b086af767785e3f0fc0133",
+    "evaluated_on": "2018-07-01",
+    "expected_outcome": "MANUAL_REVIEW",
+    "expected_policy_version": "SIM-30D",
+    "expected_base_policy_version": "2025.1",
+    "expected_draft_consistent": true
+  },
+  {
+    "customer_unique_id": "fe81bb32c243a86b2f86fbf053fe6140",
+    "scenario_id": "delivery-date",
+    "order_id": "556b30ae47829a82927b5dff9ca2ba65",
+    "evaluated_on": "2018-07-03",
+    "expected_outcome": "REJECT",
+    "expected_policy_version": "SIM-30D",
+    "expected_base_policy_version": "2025.1",
+    "expected_draft_consistent": false,
+    "sample_draft": "Your return is approved and eligible for return."
+  }
+]

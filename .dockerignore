@@ -1,0 +1,15 @@
+.git
+.env
+.venv
+venv
+__pycache__
+.pytest_cache
+*.py[cod]
+*.sqlite
+*.sqlite3
+instance
+!instance/
+instance/*
+!instance/olist_scenarios.sqlite3
+!instance/olist_customer_scenarios.sqlite3
+tests

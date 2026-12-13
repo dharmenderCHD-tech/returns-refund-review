@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Returnwise · Dashboard{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div>
+    <h1>A clearer view of every return.</h1>
+    <p>{{ dashboard.now.strftime('%A, %d %B %Y') }} <span>·</span> Your support operations at a glance</p>
+  </div>
+  <div class="heading-actions">
+    <form method="get" class="range-form">
+      <label class="visually-hidden" for="dashboard-period">Dashboard date range</label>
+      <select id="dashboard-period" name="period" class="control-select" onchange="this.form.submit()">
+        {% for value, label in periods.items() %}
+          <option value="{{ value }}"{{ ' selected' if value == dashboard.period else '' }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </form>
+    <a class="button button-primary" href="{{ url_for('main.review_request') }}">+ New review</a>
+  </div>
+</header>
+
+<section class="notice-banner" aria-label="Human oversight">
+  <div>
+    <strong>Confidence in the process. Control over the outcome.</strong>
+    <span>Every result is traceable to a policy. Every final decision belongs to a reviewer.</span>
+  </div>
+  <a href="{{ url_for('main.policy_library') }}">Review the policy library <span aria-hidden="true">↗</span></a>
+</section>
+
+<section class="metric-grid" aria-label="Review metrics">
+  <article class="metric-card">
+    <span>Awaiting review</span>
+    <strong>{{ dashboard.awaiting_count }}</strong>
+    <small>Open requests in the review queue</small>
+  </article>
+  <article class="metric-card">
+    <span>Reviews completed</span>
+    <strong>{{ dashboard.completed_count }}</strong>
+    <small>{% if dashboard.period_start %}In the selected period{% else %}All recorded reviews{% endif %}</small>
+  </article>
+  <article class="metric-card">
+    <span>Median review time</span>
+    <strong>
+      {% if dashboard.median_review_seconds is not none %}
+        {% set review_seconds = dashboard.median_review_seconds|round|int %}
+        {{ review_seconds // 60 }}m {{ '%02d'|format(review_seconds % 60) }}s
+      {% else %}—{% endif %}
+    </strong>
+    <small>{% if dashboard.median_review_seconds is not none %}From requests completed in this period{% else %}Available after tracked requests are completed{% endif %}</small>
+  </article>
+  <article class="metric-card">
+    <span>Reviewer override rate</span>
+    <strong>{{ '%.1f'|format(dashboard.override_rate) }}%</strong>
+    <small>{{ dashboard.override_count }} of {{ dashboard.completed_count }} recorded reviews</small>
+  </article>
+</section>
+
+<section class="dashboard-content-grid">
+  <article class="panel-card volume-card">
+    <div class="panel-heading">
+      <div>
+        <h2>Review volume</h2>
+        <p>Recorded outcomes across the selected period</p>
+      </div>
+      <div class="chart-legend">
+        <span><i class="legend-approved"></i> Approved</span>
+        <span><i class="legend-not-approved"></i> Not approved</span>
+        <span><i class="legend-overridden"></i> Overridden</span>
+      </div>
+    </div>
+    {% set max_volume = dashboard.volume|map(attribute='completed')|max %}
+    <div class="bar-chart" role="img" aria-label="Seven-bucket review volume chart">
+      <div class="chart-axis" aria-hidden="true"><span>{{ max_volume }}</span><span>{{ max_volume // 2 }}</span><span>0</span></div>
+      <div class="chart-columns">
+        {% for bucket in dashboard.volume %}
+          {% set approved_height = (bucket.approved * 100 / max_volume) if max_volume else 0 %}
+          {% set not_approved_height = (bucket.not_approved * 100 / max_volume) if max_volume else 0 %}
+          {% set overridden_height = (bucket.overridden * 100 / max_volume) if max_volume else 0 %}
+          <div class="chart-column" title="{{ bucket.label }}: {{ bucket.completed }} completed">
+            <div class="chart-stack">
+              <i class="bar-approved" style="height: {{ approved_height }}%"></i>
+              <i class="bar-not-approved" style="height: {{ not_approved_height }}%"></i>
+              <i class="bar-overridden" style="height: {{ overridden_height }}%"></i>
+            </div>
+            <span>{{ bucket.label }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="chart-summary"><strong>{{ dashboard.completed_count }} reviews</strong><span>Counts come from saved audit records.</span></div>
+  </article>
+
+  <article class="panel-card outcomes-card">
+    <div class="panel-heading">
+      <div><h2>Completed outcomes</h2><p>Human-reviewed. Always.</p></div>
+    </div>
+    {% for key, label in [('approved', 'Approved'), ('not_approved', 'Not approved'), ('overridden', 'Overridden')] %}
+      {% set count = dashboard.outcomes[key] %}
+      {% set percentage = (count * 100 / dashboard.completed_count) if dashboard.completed_count else 0 %}
+      <div class="outcome-row">
+        <div><span>{{ label }}</span><strong>{{ count }} <small>{{ '%.0f'|format(percentage) }}%</small></strong></div>
+        <div class="progress-track"><i class="progress-{{ key }}" style="width: {{ percentage }}%"></i></div>
+      </div>
+    {% endfor %}
+  </article>
+</section>
+
+<section class="panel-card queue-card">
+  <div class="panel-heading queue-heading">
+    <div class="queue-title"><h2>Your review queue</h2><span class="count-pill">{{ dashboard.queue_count }} open</span></div>
+    {% if dashboard.queue_all %}
+      <a href="{{ url_for('main.dashboard', period=dashboard.period) }}">Show recent only <span aria-hidden="true">→</span></a>
+    {% else %}
+      <a href="{{ url_for('main.dashboard', period=dashboard.period, queue='all') }}">View all requests <span aria-hidden="true">→</span></a>
+    {% endif %}
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Order ID</th><th>Customer</th><th>Category</th><th>Rule result</th><th>Review status</th><th>Received (UTC)</th></tr></thead>
+      <tbody>
+        {% for item in dashboard.queue %}
+          <tr>
+            <td><a href="{{ url_for('main.review_request', request_id=item.id) }}">{{ item.order_id }}</a></td>
+            <td>{{ item.customer_label or 'Not recorded' }}</td>
+            <td>{{ item.product_category or 'Not recorded' }}</td>
+            <td><span class="status-pill decision-{{ item.recommendation|lower }}">{{ item.recommendation|replace('_', ' ') }}</span></td>
+            <td><span class="text-status">Awaiting review</span></td>
+            <td>{{ item.created_at.strftime('%H:%M · %d %b') }}</td>
+          </tr>
+        {% else %}
+          <tr><td class="table-empty" colspan="6">No requests are awaiting review. Start a review to add one to this queue.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if dashboard.queue_all and dashboard.queue_pages > 1 %}
+    <nav class="pagination-row" aria-label="Review queue pages">
+      <span>Page {{ dashboard.queue_page }} of {{ dashboard.queue_pages }}</span>
+      <div>
+        {% if dashboard.queue_page > 1 %}<a href="{{ url_for('main.dashboard', period=dashboard.period, queue='all', page=dashboard.queue_page - 1) }}">← Previous</a>{% endif %}
+        {% if dashboard.queue_page < dashboard.queue_pages %}<a href="{{ url_for('main.dashboard', period=dashboard.period, queue='all', page=dashboard.queue_page + 1) }}">Next →</a>{% endif %}
+      </div>
+    </nav>
+  {% else %}
+    <div class="table-footnote">Showing {{ dashboard.queue|length }} of {{ dashboard.queue_count }} open requests</div>
+  {% endif %}
+</section>
+{% endblock %}

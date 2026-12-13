@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Returnwise · Policy library{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div>
+    <h1>Policy library</h1>
+    <p>One source of truth. Every version, clause, and rule accounted for.</p>
+  </div>
+</header>
+
+<section class="metric-grid policy-metrics" aria-label="Policy library summary">
+  <article class="metric-card"><strong>{{ '%02d'|format(active_count) }}</strong><span>Active policies</span><small>Published and available to reviewers</small></article>
+  <article class="metric-card"><strong>{{ version_count }}</strong><span>Version history</span><small>Available policy records</small></article>
+  <article class="metric-card"><strong>{{ citation_coverage }}%</strong><span>Citation coverage</span><small>Policies linked to at least one source clause</small></article>
+</section>
+
+<section class="notice-banner policy-banner">
+  <div><strong>Policy versions are recorded with every saved review.</strong><span>Publishing a new version does not change a historical decision.</span></div>
+  <span class="status-pill status-neutral">Read-only library</span>
+</section>
+
+<section class="policy-layout">
+  <article class="panel-card policy-index">
+    <div class="panel-heading"><div><h2>All policies</h2><p>Search policy names, versions, and clauses.</p></div><span class="count-pill">{{ active_count }} active</span></div>
+    <label class="visually-hidden" for="policy-search">Search policies</label>
+    <input id="policy-search" class="text-control search-control" type="search" placeholder="⌕  Search policy name or clause…">
+    <div class="filter-tabs" role="group" aria-label="Filter policy status">
+      <button type="button" class="filter-tab active" data-status-filter="all" aria-pressed="true">All policies</button>
+      <button type="button" class="filter-tab" data-status-filter="active" aria-pressed="false">Active</button>
+      <button type="button" class="filter-tab" data-status-filter="archived" aria-pressed="false">Archived</button>
+    </div>
+    <div class="policy-list-header"><span>Policy / version</span><span>Status</span><span>Effective</span></div>
+    <div id="policy-list" class="policy-list">
+      {% for policy in policies %}
+        {% set searchable = (policy.name ~ ' ' ~ policy.version ~ ' ' ~ policy.region ~ ' ' ~ policy.channel ~ ' ' ~ (policy.clauses|map(attribute='title')|join(' ')) ~ ' ' ~ (policy.clauses|map(attribute='body')|join(' ')))|lower %}
+        <button type="button"
+                class="policy-row{{ ' selected' if loop.first else '' }}"
+                data-policy-id="{{ policy.id }}"
+                data-policy-status="{{ 'active' if policy.active else 'archived' }}"
+                data-search="{{ searchable|e }}"
+                aria-pressed="{{ 'true' if loop.first else 'false' }}">
+          <span><strong>{{ policy.name }}</strong><small>v{{ policy.version }} · {{ policy.region }} / {{ policy.channel }}</small></span>
+          <span class="status-pill {{ 'status-verified' if policy.active else 'status-neutral' }}">{{ 'Active' if policy.active else 'Archived' }}</span>
+          <span class="policy-date">{{ policy.effective_from.strftime('%d %b %Y') }}</span>
+        </button>
+      {% else %}
+        <p class="empty-note">No policies are configured.</p>
+      {% endfor %}
+      <p id="policy-empty" class="empty-note d-none">No policies match these filters.</p>
+    </div>
+    <div class="table-footnote">Showing {{ policies|length }} policy versions · Read-only access</div>
+  </article>
+
+  <div class="policy-detail-stack">
+    {% for policy in policies %}
+      <article id="policy-detail-{{ policy.id }}" class="panel-card policy-detail{{ '' if loop.first else ' d-none' }}" data-policy-detail="{{ policy.id }}">
+        <div class="policy-detail-top"><span class="status-pill {{ 'status-verified' if policy.active else 'status-neutral' }}">{{ 'Active' if policy.active else 'Archived' }}</span><span class="status-pill status-neutral">v{{ policy.version }}</span></div>
+        <h2>{{ policy.name }}</h2>
+        <p class="muted-copy">Effective {{ policy.effective_from.isoformat() }} – {{ policy.effective_to.isoformat() if policy.effective_to else 'ongoing' }}</p>
+        <div class="policy-fact-list">
+          <div><span>Scope</span><strong>{{ policy.channel }} purchases · {{ policy.region }}</strong></div>
+          <div><span>Evaluation</span><strong>Deterministic rule set</strong></div>
+          <div><span>Return window</span><strong>{{ policy.return_window_days }} calendar days</strong></div>
+          <div><span>Excluded categories</span><strong>{{ policy.excluded_categories|join(', ') if policy.excluded_categories else 'None recorded' }}</strong></div>
+          <div><span>Evidence required</span><strong>{{ policy.evidence_required_categories|join(', ') if policy.evidence_required_categories else 'None recorded' }}</strong></div>
+        </div>
+        <h3>Source clauses</h3>
+        <div class="clause-list">
+          {% for clause in policy.clauses %}
+            <article id="policy-{{ policy.id }}-clause-{{ clause.id }}" class="clause-item">
+              <strong>§ {{ clause.clause_key }} {{ clause.title }}</strong>
+              <p>{{ clause.body }}</p>
+              {% if clause.category %}<small>Category: {{ clause.category }}</small>{% endif %}
+            </article>
+          {% else %}
+            <p class="empty-note">No source clauses are configured for this policy.</p>
+          {% endfor %}
+        </div>
+        <p class="table-footnote">Policy selection uses the order’s purchase date and the matching region and channel.</p>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/policy_library.js') }}" defer></script>
+{% endblock %}

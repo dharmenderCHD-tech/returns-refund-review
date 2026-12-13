@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Returnwise · Audit history{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div>
+    <h1>Every decision, accounted for.</h1>
+    <p>A traceable record of policy evaluations, reviewer decisions, and saved responses.</p>
+  </div>
+  <a class="button button-secondary" href="{{ url_for('main.export_audit_history', q=filters.q, period=filters.period, reviewer=filters.reviewer, decision=filters.decision) }}">↓ Export audit log</a>
+</header>
+
+<section class="notice-banner audit-banner">
+  <div><strong>The original evaluation is always preserved.</strong><span>Overrides add a human decision and reason. They never replace the rule result.</span></div>
+  <span class="status-pill status-neutral">Append-only records</span>
+</section>
+
+<form class="panel-card audit-filters" method="get" action="{{ url_for('main.audit_history_page') }}">
+  <label class="visually-hidden" for="audit-search">Search order, review ID, or reviewer</label>
+  <input id="audit-search" class="text-control" type="search" name="q" value="{{ filters.q }}" placeholder="⌕  Search order, review ID, or reviewer">
+  <label class="visually-hidden" for="audit-period">Date range</label>
+  <select id="audit-period" class="text-control" name="period">
+    {% for value, label in periods.items() %}<option value="{{ value }}"{{ ' selected' if value == filters.period else '' }}>{{ label }}</option>{% endfor %}
+  </select>
+  <label class="visually-hidden" for="audit-reviewer">Reviewer</label>
+  <select id="audit-reviewer" class="text-control" name="reviewer">
+    <option value="">All reviewers</option>
+    {% for name in history.reviewers %}<option value="{{ name }}"{{ ' selected' if name == filters.reviewer else '' }}>{{ name }}</option>{% endfor %}
+  </select>
+  <label class="visually-hidden" for="audit-decision">Decision</label>
+  <select id="audit-decision" class="text-control" name="decision">
+    <option value="">All decisions</option>
+    {% for outcome in outcomes %}<option value="{{ outcome }}"{{ ' selected' if outcome == filters.decision else '' }}>{{ outcome|replace('_', ' ') }}</option>{% endfor %}
+  </select>
+  <button class="button button-primary" type="submit">Apply filters</button>
+</form>
+
+<section class="audit-layout">
+  <article class="panel-card audit-records">
+    <div class="panel-heading"><div><h2>Review records</h2><p>{{ history.total }} matching record{{ '' if history.total == 1 else 's' }}</p></div></div>
+    <div class="table-wrap">
+      <table class="data-table audit-table">
+        <thead><tr><th>Time · UTC</th><th>Order</th><th>Rule result</th><th>Final decision</th><th>Reviewer</th></tr></thead>
+        <tbody>
+          {% for review in history.records %}
+            <tr class="{{ 'selected-row' if history.selected and review.id == history.selected.id and review.source == history.selected.source else '' }}">
+              <td><a class="record-link" href="{{ url_for('main.audit_history_page', q=filters.q, period=filters.period, reviewer=filters.reviewer, decision=filters.decision, page=history.page, selected=review.id, source=review.source) }}">{{ review.created_at.strftime('%d %b, %H:%M') }}</a></td>
+              <td><a class="record-link" href="{{ url_for('main.audit_history_page', q=filters.q, period=filters.period, reviewer=filters.reviewer, decision=filters.decision, page=history.page, selected=review.id, source=review.source) }}">{{ review.order_id }}</a><small>{{ 'Olist simulation' if review.source == 'olist' else 'Demo order' }}</small></td>
+              <td>{{ review.recommendation|replace('_', ' ') }}</td>
+              <td><span class="status-pill {{ 'status-override' if review.outcome != review.recommendation else 'decision-' ~ review.outcome|lower }}">{{ 'Override' if review.outcome != review.recommendation else review.outcome|replace('_', ' ') }}</span></td>
+              <td>{{ review.reviewer }}</td>
+            </tr>
+          {% else %}
+            <tr><td class="table-empty" colspan="5">No audit records match these filters.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <nav class="pagination-row" aria-label="Audit pages">
+      <span>{% if history.total %}{{ (history.page - 1) * 7 + 1 }}–{{ (history.page - 1) * 7 + history.records|length }} of {{ history.total }} records{% else %}0 records{% endif %}</span>
+      <div>
+        {% if history.page > 1 %}<a href="{{ url_for('main.audit_history_page', q=filters.q, period=filters.period, reviewer=filters.reviewer, decision=filters.decision, page=history.page - 1) }}">← Previous</a>{% endif %}
+        <span>{{ history.page }} / {{ history.pages }}</span>
+        {% if history.page < history.pages %}<a href="{{ url_for('main.audit_history_page', q=filters.q, period=filters.period, reviewer=filters.reviewer, decision=filters.decision, page=history.page + 1) }}">Next →</a>{% endif %}
+      </div>
+    </nav>
+  </article>
+
+  <aside class="panel-card audit-detail" aria-label="Selected audit record">
+    {% if history.selected %}
+      {% set review = history.selected %}
+      <div class="panel-heading"><div><h2>Review #{{ review.id }}</h2><p>{{ review.order_id }} · {{ review.created_at.strftime('%d %b %Y, %H:%M UTC') }}</p></div><span class="status-pill {{ 'status-override' if review.outcome != review.recommendation else 'decision-' ~ review.outcome|lower }}">{{ 'Reviewer override' if review.outcome != review.recommendation else review.outcome|replace('_', ' ') }}</span></div>
+      <div class="decision-comparison"><div><span>Rule result</span><strong>{{ review.recommendation|replace('_', ' ') }}</strong></div><div><span>Final decision</span><strong>{{ review.outcome|replace('_', ' ') }}</strong></div></div>
+      {% if review.override_reason %}
+        <section class="override-callout"><strong>Mandatory override reason</strong><p>{{ review.override_reason }}</p></section>
+      {% endif %}
+      <section class="audit-trail">
+        <h3>Decision trail</h3>
+        {% if history.request_events %}
+          <ol>
+            {% for event in history.request_events %}
+              <li>
+                <time>{{ event.created_at.strftime('%H:%M') }}</time>
+                <div>
+                  <strong>
+                    {% if event.event_type == 'request_created' %}Request received
+                    {% elif event.event_type == 'policy_evaluated' %}Policy evaluated
+                    {% elif event.event_type == 'response_edited' %}Reply edited
+                    {% elif event.event_type == 'review_saved' %}Review saved
+                    {% else %}{{ event.event_type|replace('_', ' ')|title }}{% endif %}
+                  </strong>
+                  {% if event.event_type == 'policy_evaluated' %}
+                    <span>{{ event.details.get('policy_name') or 'No matching policy' }}{% if event.details.get('policy_version') %} · v{{ event.details.get('policy_version') }}{% endif %}</span>
+                  {% elif event.actor %}<span>{{ event.actor }}</span>
+                  {% else %}<span>Recorded by the review workflow</span>{% endif %}
+                </div>
+              </li>
+            {% endfor %}
+          </ol>
+        {% else %}
+          <p class="empty-note">This historical audit record predates request event tracking; only the saved decision is available.</p>
+        {% endif %}
+      </section>
+      <section class="audit-message"><h3>Customer message</h3><p>{{ review.customer_message }}</p></section>
+      <section class="audit-message"><h3>Final response</h3><p>{{ review.final_response }}</p></section>
+      <p class="table-footnote">Saved records are read-only. AI did not determine or change the eligibility result.</p>
+    {% else %}
+      <div class="empty-detail"><h2>No record selected</h2><p>Choose an audit record to inspect its saved decision and any available request events.</p></div>
+    {% endif %}
+  </aside>
+</section>
+{% endblock %}
