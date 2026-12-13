@@ -2,6 +2,8 @@
 
 A small Flask application for support representatives to test scenario comparisons against imported Olist orders, review synthetic demo orders, apply deterministic eligibility rules, and record a human review decision.
 
+For an interview-ready architecture walkthrough, request lifecycle, and design discussion, see the [Technical Guide](docs/technical-guide.md).
+
 ## Architecture
 
 ```text
@@ -31,7 +33,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Open [http://localhost:5000](http://localhost:5000). App SQLite data persists in the `returns_data` Docker volume at `/app/instance`; the curated Olist scenario database is copied outside that mounted directory and remains read-only. The compose service seeds demo records on startup only when the order table is empty. For a local-only demo, configure `DATABASE_URL` to a local SQLite path and run:
+Open [http://localhost:5010](http://localhost:5010). The compose file mounts the `returns_data` volume at `/app/instance`, while its default `DATABASE_URL` points to `/app/data/olist.sqlite3`; align these paths if the primary app database must persist across container recreation. The curated Olist scenario database is configured separately and remains read-only. The compose service seeds demo records on startup only when the order table is empty. For a local-only demo, configure `DATABASE_URL` to a local SQLite path and run:
 
 ```sh
 python3.12 -m venv .venv
